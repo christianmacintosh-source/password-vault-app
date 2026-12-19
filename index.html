@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Vault">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#1f4e79">
+  <meta name="format-detection" content="telephone=no">
+  <title>Password Vault</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<!-- ============ LOCK / CREATE ============ -->
+<section id="lock" class="screen center" hidden>
+  <div class="brand">
+    <img src="icons/icon-192.png" alt="" class="logo">
+    <h1>Password Vault</h1>
+    <p class="hint">Encrypted on this phone. Nothing is sent anywhere.</p>
+  </div>
+
+  <form id="unlock-form" class="card" hidden autocomplete="off">
+    <label for="unlock-pw">Master password</label>
+    <input id="unlock-pw" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
+    <button id="unlock-btn" class="primary" type="submit">Unlock</button>
+    <p id="unlock-msg" class="msg" role="alert"></p>
+    <p id="import-note" class="hint" hidden></p>
+  </form>
+
+  <form id="create-form" class="card" hidden autocomplete="off">
+    <h2>Create your vault</h2>
+    <label for="create-pw">Choose a master password</label>
+    <input id="create-pw" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <label for="create-pw2">Type it again</label>
+    <input id="create-pw2" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done">
+    <p id="create-strength" class="hint">At least 10 characters. Four random words works well.</p>
+    <button class="primary" type="submit">Create vault</button>
+    <p id="create-msg" class="msg" role="alert"></p>
+    <p class="hint warn">Nobody can recover this password if you forget it. Write it down and keep it somewhere safe.</p>
+  </form>
+
+  <div class="links">
+    <button id="lock-import" class="link" type="button">Open a vault file from your PC or USB</button>
+    <button id="lock-new" class="link" type="button" hidden>Start a new, empty vault instead</button>
+    <button id="lock-back" class="link" type="button" hidden>Back</button>
+  </div>
+  <p id="install-hint" class="hint install" hidden>To install on iPhone: in Safari tap the <b>Share</b> button, then <b>Add to Home Screen</b>.</p>
+</section>
+
+<!-- ============ LIST ============ -->
+<section id="list" class="screen" hidden>
+  <header class="bar">
+    <button id="list-lock" class="icon" type="button" aria-label="Lock">🔒</button>
+    <h1>Passwords</h1>
+    <button id="list-settings" class="icon" type="button" aria-label="Settings">⚙︎</button>
+  </header>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+  </div>
+  <ul id="entries" class="entries"></ul>
+  <p id="empty" class="hint center-text" hidden>No passwords yet. Tap <b>+</b> to add your first one.</p>
+  <button id="add" class="fab" type="button" aria-label="Add password">+</button>
+</section>
+
+<!-- ============ DETAIL ============ -->
+<section id="detail" class="screen" hidden>
+  <header class="bar">
+    <button id="detail-back" class="text" type="button">‹ Back</button>
+    <h1 id="d-title"></h1>
+    <button id="detail-edit" class="text" type="button">Edit</button>
+  </header>
+  <div class="card fields">
+    <div class="row"><div><span class="label">Username</span><span id="d-username" class="value"></span></div>
+      <button class="copy" data-copy="username" type="button">Copy</button></div>
+    <div class="row"><div><span class="label">Password</span><span id="d-password" class="value mono"></span></div>
+      <span class="actions"><button id="d-reveal" class="small" type="button">Show</button>
+      <button class="copy" data-copy="password" type="button">Copy</button></span></div>
+    <div class="row" id="d-url-row"><div><span class="label">Website</span><a id="d-url" class="value" target="_blank" rel="noopener noreferrer"></a></div></div>
+    <div class="row" id="d-notes-row"><div><span class="label">Notes</span><span id="d-notes" class="value notes"></span></div></div>
+  </div>
+  <p id="d-meta" class="hint center-text"></p>
+  <button id="detail-delete" class="danger wide" type="button">Delete</button>
+</section>
+
+<!-- ============ EDIT ============ -->
+<section id="edit" class="screen" hidden>
+  <header class="bar">
+    <button id="edit-cancel" class="text" type="button">Cancel</button>
+    <h1 id="edit-heading">New</h1>
+    <button id="edit-save" class="text strong" type="button">Save</button>
+  </header>
+  <form id="edit-form" class="card fields" autocomplete="off">
+    <label for="e-title">Title</label>
+    <input id="e-title" type="text" placeholder="e.g. Gmail" autocapitalize="words">
+    <label for="e-username">Username or email</label>
+    <input id="e-username" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <label for="e-password">Password</label>
+    <div class="inline">
+      <input id="e-password" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" class="mono">
+      <button id="e-show" class="small" type="button">Show</button>
+    </div>
+    <p id="e-strength" class="hint"></p>
+    <details id="gen">
+      <summary>Generate a strong password</summary>
+      <div class="gen">
+        <label for="g-length">Length: <span id="g-length-val">20</span></label>
+        <input id="g-length" type="range" min="8" max="64" value="20">
+        <label class="check"><input id="g-upper" type="checkbox" checked> A–Z</label>
+        <label class="check"><input id="g-lower" type="checkbox" checked> a–z</label>
+        <label class="check"><input id="g-digits" type="checkbox" checked> 0–9</label>
+        <label class="check"><input id="g-symbols" type="checkbox" checked> Symbols</label>
+        <label class="check"><input id="g-ambig" type="checkbox" checked> Avoid look-alikes (l 1 O 0)</label>
+        <button id="g-make" class="primary" type="button">Generate</button>
+      </div>
+    </details>
+    <label for="e-url">Website</label>
+    <input id="e-url" type="url" placeholder="https://" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <label for="e-notes">Notes</label>
+    <textarea id="e-notes" rows="4"></textarea>
+  </form>
+</section>
+
+<!-- ============ SETTINGS ============ -->
+<section id="settings" class="screen" hidden>
+  <header class="bar">
+    <button id="settings-back" class="text" type="button">‹ Back</button>
+    <h1>Settings</h1>
+    <span class="spacer"></span>
+  </header>
+
+  <div class="card">
+    <h2>Back up and move</h2>
+    <p id="backup-status" class="hint"></p>
+    <button id="export" class="primary wide" type="button">Save vault file (to Files, iCloud, AirDrop…)</button>
+    <button id="import" class="wide" type="button">Open a different vault file…</button>
+    <p class="hint">The vault file is the same one the PC and USB app use. It stays encrypted wherever you save it.</p>
+  </div>
+
+  <div class="card">
+    <h2>Change master password</h2>
+    <form id="change-form" autocomplete="off">
+      <input id="c-current" type="password" placeholder="Current password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <input id="c-new" type="password" placeholder="New password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <input id="c-new2" type="password" placeholder="New password again" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <button class="wide" type="submit">Change</button>
+      <p id="change-msg" class="msg" role="alert"></p>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>Safety</h2>
+    <p class="hint">Locks after 5 minutes without use, or 1 minute after you leave the app.</p>
+    <button id="settings-lock" class="wide" type="button">Lock now</button>
+    <button id="forget" class="danger wide" type="button">Remove vault from this phone</button>
+  </div>
+  <p class="hint center-text">Password Vault web <span id="app-version"></span></p>
+</section>
+
+<div id="busy" class="busy" hidden><div class="busy-box"><div class="spinner"></div><p id="busy-text">Unlocking…</p></div></div>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<input id="file" type="file" hidden>
+
+<script src="vault.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
